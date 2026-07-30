@@ -98,12 +98,11 @@ rules file's folder sketch that follows the cross-feature sharing rule.
 
 ## D) Three things I deliberately did not build
 
-1. **Real conflict resolution for the duplicate-activity-id case** — I flag
+1. **Real conflict resolution for the duplicate-activity-id case and member case** — I flag
   it, I don't adjudicate which entry is legitimate. That needs a human or a
    fraud-review workflow, not a client-side heuristic.
 2. **A generic offline sync framework** — the queue is purpose-built for one
-  entity (entries), not an abstracted sync engine for arbitrary data. Not
-   worth building for two screens.
+  entity (entries), not an abstracted sync engine for arbitrary data. Not  worth building for this task.
 3. **Configurable retry/backoff parameters** — values are hardcoded
   constants, not user- or server-tunable. Fine for a stub; would need to be
    remote-configurable in production.
@@ -112,10 +111,13 @@ rules file's folder sketch that follows the cross-feature sharing rule.
 
 ## E) What breaks first at 12,000 athletes
 
-The whole-feed-in-memory approach: loading and re-filtering the entire
-entries list on every leaderboard render doesn't scale past a fixture-sized
-dataset. At real volume this needs server-side ranking/pagination — the
-client should never be asked to rank 12,000 athletes' entries locally.
+Client-side ranking of the full feed. The app loads every entry into memory
+and re-runs the eligibility + best-per-athlete + sort pipeline whenever the
+challenge or category changes. That is fine for a small fixture; at ~12k
+athletes (and many more raw entries) it becomes slow, memory-heavy, and the
+wrong place for the work. Production needs server-side ranking with
+paginated top-N results — the client should only merge the current user's
+pending/local rows onto a page of ranked results, not recompute the board.
 
 ## F) AI usage
 
@@ -127,8 +129,13 @@ I used Cursor IDE to implement the assignment and provided it the files from
 claude and screenshot references for UI. First I planned the execution in Plan
 mode then I switched to Agent mode to implement the code.
 
-One place it was wrong / had to be corrected: an early draft of the
-submission form created a new `TextEditingController` inside `build()` on
-every rebuild (so the field fought the BLoC and leaked controllers). Replaced
-with a dedicated `ValueInputField` StatefulWidget that owns the controller
-lifecycle.
+Few places it was wrong / had to be corrected:   
+
+1. Initially it showed verified submissions outside the leaderboard. So I updated this to merge the
+  entry into the leaderboard if submission is successful. Only failed and pending submissions will  
+    be shown above the leaderboard as pendin.
+2. It implemented an offline screen which blocked the user from entering the app if device was
+  offline. This is bad! Because it blocks the user from entering the app and there's not point in that!  
+    How will the user submit entry in locations with bad or no connection offline. So removed that screen.
+3. Others - bunch of UI/UX/logics edits and enhancements
+
