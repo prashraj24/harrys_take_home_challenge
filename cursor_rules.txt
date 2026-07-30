@@ -1,0 +1,200 @@
+# Project Rules — Harry's Challenges (Flutter)
+
+These rules are mandatory for all code generated or edited in this project.
+If a request conflicts with a rule below, follow the rule and flag the
+conflict instead of silently picking one.
+
+## 1. Folder structure
+
+```
+lib/
+  core/
+    api/                # ApiClient contract + the fake/stub implementation
+      api_client.dart
+      fake_api_client.dart
+    constants/
+      app_strings.dart
+      app_colors.dart
+      app_dimens.dart
+      app_durations.dart
+    utils/
+      widgets/           # shared, cross-feature reusable widgets
+        primary_button.dart
+        status_badge.dart
+        ...
+      extensions/
+      formatters/
+  features/
+    leaderboard/
+      bloc/
+        leaderboard_bloc.dart
+        leaderboard_events.dart
+        leaderboard_state.dart
+      models/
+        challenge.dart
+        athlete.dart
+        entry.dart
+        leaderboard_row.dart
+      repository/
+        leaderboard_repository.dart      # talks only to core/api, no UI/bloc imports
+      ui/
+        leaderboard_screen.dart
+        widgets/
+          leaderboard_row_tile.dart
+          category_filter_bar.dart
+          challenge_switcher.dart
+    entry_submission/
+      bloc/
+        entry_submission_bloc.dart
+        entry_submission_events.dart
+        entry_submission_state.dart
+      models/
+        pending_entry.dart
+        submission_status.dart
+      repository/
+        entry_submission_repository.dart
+      ui/
+        entry_submission_screen.dart
+        widgets/
+          proof_picker_tile.dart
+          submission_status_banner.dart
+  main.dart
+```
+
+- `core/` contains nothing feature-specific. If two features need it, it
+  belongs in `core/`; if only one feature needs it, it belongs in that
+  feature's own folder.
+- Each feature owns its `bloc/`, `models/`, `repository/`, `ui/`. Features
+  never import another feature's `bloc/` or `models/` directly — if
+  leaderboard needs to react to entry_submission's queue, do it through a
+  repository-level or core-level contract both depend on, not a cross-feature
+  import.
+
+## 2. No hardcoded strings, colors, or magic numbers in widgets
+
+- Every user-facing string lives in `core/constants/app_strings.dart` as a
+  `static const`. No string literals inside a `Text(...)`, `SnackBar(...)`,
+  `AppBar(title: ...)`, etc.
+- Every color lives in `core/constants/app_colors.dart`. No inline `Color(0x...)`
+  or `Colors.blue` scattered through widget files.
+- Spacing, radii, durations, and animation curves follow the same pattern in
+  `app_dimens.dart` / `app_durations.dart` — no bare `16.0`, `Duration(seconds: 2)`,
+  etc. inside widget build methods.
+- Exception: purely structural/layout values that are truly one-off and not
+  meaningful outside a single widget (e.g. a one-time `SizedBox(height: 4)` for
+  a specific icon nudge) may stay inline — but prefer the constant when in
+  doubt.
+
+## 3. One widget per file, no nested widget classes in screen files
+
+- Screen files (`ui/*.dart`) contain the screen's scaffold and top-level
+  layout only. They compose smaller widgets — they do not define them inline.
+- Every reusable or logically distinct widget gets its own file under
+  `ui/widgets/` (feature-specific) or `core/utils/widgets/` (shared across
+  features).
+- No private `Widget _buildFoo()` helper methods that return meaningfully
+  complex UI — if it's more than a couple of lines or used more than once,
+  extract it into a proper `StatelessWidget` (or `StatefulWidget`/
+  `HookWidget` only if it truly needs local UI-only state) in its own file.
+- Prefer `StatelessWidget` everywhere state isn't strictly local and
+  ephemeral (e.g. a text field's focus animation). Anything that represents
+  app/business state goes through the bloc, not `setState`.
+
+## 4. State management — event-based `flutter_bloc`
+
+- Use `flutter_bloc` in its standard event-driven form — no `Cubit` shortcuts,
+  no ad-hoc `ValueNotifier`/`ChangeNotifier` for feature state. Every
+  user/system action is an explicit `Event` handled by the `Bloc`, which emits
+  an explicit `State`.
+- Every feature bloc is exactly three files, per the folder structure in
+  Rule 1:
+  - `<feature>_bloc.dart` — the `Bloc<Event, State>` class and its
+    `on<Event>` handlers only. No widget imports, no direct API/repository
+    instantiation (inject the repository via constructor).
+  - `<feature>_events.dart` — a sealed base `<Feature>Event` class plus one
+    concrete subclass per action (e.g. `LeaderboardChallengeSelected`,
+    `LeaderboardCategoryFilterChanged`, `LeaderboardRefreshRequested`,
+    `EntrySubmissionFormSubmitted`, `EntrySubmissionRetryRequested`). Name
+    events as things that happened, not as commands to internal methods.
+  - `<feature>_state.dart` — a sealed base `<Feature>State` class plus
+    concrete subclasses for each distinct state shape (e.g.
+    `LeaderboardLoading`, `LeaderboardLoaded`, `LeaderboardError`). No single
+    mutable state object with nullable fields and boolean flags standing in
+    for what should be separate states.
+- UI widgets only do two things with a bloc: `context.read<Bloc>().add(Event())`
+  and `BlocBuilder`/`BlocListener` on `State`. No business logic, no API
+  calls, no data transformation inside `build()` or `onPressed`.
+- States and events are immutable (`equatable` or Dart 3 `sealed class` +
+  pattern matching) so blocs are testable with `bloc_test` independent of
+  widgets.
+- Keep bloc-to-bloc communication explicit and minimal. The entry_submission
+  queue and the leaderboard's "pending" row communicate through a shared
+  repository/stream both blocs depend on — never one bloc holding a direct
+  reference to another bloc.
+
+## 5. Repository pattern
+
+- `ui/` never talks to `core/api/` directly. `ui/` → `bloc/` → `repository/` →
+  `core/api/`. This is not optional, even for a stub.
+- Repositories return domain models (from `models/`), never raw JSON maps or
+  API-layer DTOs. Any JSON parsing happens at the repository/data-source
+  boundary.
+- The stub API (`core/api/fake_api_client.dart`) must expose an injectable
+  failure mode (e.g. constructor params or setters for `isOffline` and
+  `failureRate`) so behavior can be toggled for demos and tests without
+  touching business logic.
+
+## 6. Models
+
+- Models are immutable (`final` fields, no setters). Use `copyWith` for
+  updates.
+- Models implement equality (`equatable` or `==`/`hashCode` overrides) so
+  bloc state comparisons and tests are reliable.
+- Parsing (`fromJson`) and serialization live on the model itself or in a
+  small mapper — not duplicated inline wherever the JSON is read.
+
+## 7. Persistence
+
+- Anything that must survive a force-kill (the submission queue) is written
+  to disk synchronously with the state change that created it — not held in
+  memory and flushed "eventually." If you queue an entry, persist it before
+  reporting success back to the UI.
+- Keep the persistence mechanism isolated behind the repository interface so
+  it can be swapped (e.g. `shared_preferences` → `hive`/`sqflite`) without
+  touching bloc or UI code.
+
+## 8. Error handling
+
+- No silent failures. Every repository method that can fail returns a result
+  type or throws a typed exception the bloc explicitly handles — never a bare
+  `catch (e) {}`.
+- User-facing error states must be honest: don't show a generic "Something
+  went wrong" when the actual state is knowable (queued vs. failed vs.
+  retrying vs. offline).
+
+## 9. Testing
+
+- Test the eligibility/ranking pipeline (status/window/membership/unit/
+  dedupe filters) and the offline queue/retry behavior as pure unit tests
+  against the bloc/repository layer — this is the highest-value coverage per
+  the brief's own scoring weight.
+- Don't write tests purely for coverage numbers on trivial widgets or
+  constants files.
+
+## 10. Naming and style
+
+- File names: `snake_case.dart`. Class names: `UpperCamelCase`. Bloc events
+  and states are suffixed `Event`/`State` and named as verbs/nouns describing
+  what happened, not implementation detail (`LeaderboardEntriesLoaded`, not
+  `LeaderboardBlocState2`).
+- Keep each file focused on one class (plus its small private helpers, if
+  any). If a file exceeds ~200–250 lines, that's a signal to split it.
+- Run `dart format` and fix all analyzer warnings before considering a file
+  done — no `// ignore:` comments without a one-line reason.
+
+## 11. Scope discipline
+
+- Do not add authentication, user profiles, real backend calls, real
+  Strava/Garmin/COROS/Apple Health integration, camera capture, video
+  compression, or pixel-perfect styling. If a request would introduce one of
+  these, flag it instead of silently building it.
