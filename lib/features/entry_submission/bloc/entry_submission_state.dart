@@ -1,8 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../core/queue/pending_entry.dart';
-import '../../../core/queue/submission_status.dart';
-
 sealed class EntrySubmissionState extends Equatable {
   const EntrySubmissionState();
 
@@ -15,10 +12,9 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
     required this.challengeId,
     required this.isElapsedTime,
     required this.valueText,
-    required this.queue,
     this.proofPath,
     this.validationError,
-    this.feedbackMessage,
+    this.isSubmitting = false,
   });
 
   final String challengeId;
@@ -26,18 +22,7 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
   final String valueText;
   final String? proofPath;
   final String? validationError;
-  final String? feedbackMessage;
-  final List<PendingEntry> queue;
-
-  /// In-flight / failed items for this challenge — verified ones belong on
-  /// the leaderboard, not the submit screen.
-  List<PendingEntry> get challengeQueue => queue
-      .where(
-        (e) =>
-            e.challengeId == challengeId &&
-            e.status != SubmissionStatus.verified,
-      )
-      .toList();
+  final bool isSubmitting;
 
   EntrySubmissionFormState copyWith({
     String? challengeId,
@@ -45,11 +30,9 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
     String? valueText,
     String? proofPath,
     String? validationError,
-    String? feedbackMessage,
-    List<PendingEntry>? queue,
+    bool? isSubmitting,
     bool clearProof = false,
     bool clearValidation = false,
-    bool clearFeedback = false,
   }) {
     return EntrySubmissionFormState(
       challengeId: challengeId ?? this.challengeId,
@@ -59,10 +42,7 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
       validationError: clearValidation
           ? null
           : (validationError ?? this.validationError),
-      feedbackMessage: clearFeedback
-          ? null
-          : (feedbackMessage ?? this.feedbackMessage),
-      queue: queue ?? this.queue,
+      isSubmitting: isSubmitting ?? this.isSubmitting,
     );
   }
 
@@ -73,11 +53,16 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
         valueText,
         proofPath,
         validationError,
-        feedbackMessage,
-        queue,
+        isSubmitting,
       ];
 }
 
 final class EntrySubmissionAccepted extends EntrySubmissionState {
-  const EntrySubmissionAccepted();
+  const EntrySubmissionAccepted({required this.uploadedImmediately});
+
+  /// True when the stub accepted the upload on the first attempt.
+  final bool uploadedImmediately;
+
+  @override
+  List<Object?> get props => [uploadedImmediately];
 }

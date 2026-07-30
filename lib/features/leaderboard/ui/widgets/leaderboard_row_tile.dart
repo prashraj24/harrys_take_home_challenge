@@ -8,9 +8,14 @@ import '../../../../core/utils/widgets/status_badge.dart';
 import '../../models/leaderboard_row.dart';
 
 class LeaderboardRowTile extends StatelessWidget {
-  const LeaderboardRowTile({required this.row, super.key});
+  const LeaderboardRowTile({
+    required this.row,
+    this.onRetry,
+    super.key,
+  });
 
   final LeaderboardRow row;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -19,15 +24,21 @@ class LeaderboardRowTile extends StatelessWidget {
         : '?';
     final isLocal = LocalSubmissionMarker.isLocalAthleteId(row.athlete.id);
 
+    final Border? border = switch (row.kind) {
+      LeaderboardRowKind.pending =>
+        Border.all(color: AppColors.pending.withValues(alpha: 0.6)),
+      LeaderboardRowKind.failed =>
+        Border.all(color: AppColors.error.withValues(alpha: 0.7)),
+      _ => null,
+    };
+
     return Container(
       margin: const EdgeInsets.only(bottom: AppDimens.spacingSm),
       padding: const EdgeInsets.all(AppDimens.spacingMd),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppDimens.radiusMd),
-        border: row.isPending
-            ? Border.all(color: AppColors.pending.withValues(alpha: 0.6))
-            : null,
+        border: border,
       ),
       child: Row(
         children: [
@@ -84,10 +95,24 @@ class LeaderboardRowTile extends StatelessWidget {
                     color: AppColors.pending,
                   ),
                 ],
+                if (row.kind == LeaderboardRowKind.failed) ...[
+                  const SizedBox(height: AppDimens.spacingXs),
+                  const StatusBadge(
+                    label: AppStrings.yourFailedResult,
+                    color: AppColors.error,
+                  ),
+                ],
               ],
             ),
           ),
           MetricBadge(label: row.displayValue),
+          if (row.isFailed && onRetry != null) ...[
+            const SizedBox(width: AppDimens.spacingSm),
+            TextButton(
+              onPressed: onRetry,
+              child: const Text(AppStrings.retry),
+            ),
+          ],
         ],
       ),
     );

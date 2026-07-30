@@ -14,7 +14,7 @@ class ValueInputField extends StatefulWidget {
 
   final bool isElapsedTime;
   final String valueText;
-  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onChanged;
 
   @override
   State<ValueInputField> createState() => _ValueInputFieldState();
@@ -51,6 +51,7 @@ class _ValueInputFieldState extends State<ValueInputField> {
     return TextField(
       controller: _controller,
       onChanged: widget.onChanged,
+      enabled: widget.onChanged != null,
       keyboardType: widget.isElapsedTime
           ? TextInputType.datetime
           : TextInputType.number,

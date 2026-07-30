@@ -96,7 +96,15 @@ class LeaderboardBody extends StatelessWidget {
                 if (state.snapshot.integrityIssues.isNotEmpty)
                   const SizedBox(height: AppDimens.spacingLg),
                 if (special.isNotEmpty) ...[
-                  for (final row in special) LeaderboardRowTile(row: row),
+                  for (final row in special)
+                    LeaderboardRowTile(
+                      row: row,
+                      onRetry: row.isFailed && row.entryId != null
+                          ? () => context.read<LeaderboardBloc>().add(
+                                LeaderboardRetryRequested(row.entryId!),
+                              )
+                          : null,
+                    ),
                   const SizedBox(height: AppDimens.spacingMd),
                 ],
                 if (showPodium) ...[

@@ -9,7 +9,6 @@ import '../../bloc/entry_submission_bloc.dart';
 import '../../bloc/entry_submission_events.dart';
 import '../../bloc/entry_submission_state.dart';
 import 'proof_picker_tile.dart';
-import 'submission_status_banner.dart';
 import 'value_input_field.dart';
 
 class EntrySubmissionFormBody extends StatelessWidget {
@@ -47,9 +46,11 @@ class EntrySubmissionFormBody extends StatelessWidget {
               ValueInputField(
                 isElapsedTime: state.isElapsedTime,
                 valueText: state.valueText,
-                onChanged: (value) => context.read<EntrySubmissionBloc>().add(
-                      EntrySubmissionValueChanged(value),
-                    ),
+                onChanged: state.isSubmitting
+                    ? null
+                    : (value) => context.read<EntrySubmissionBloc>().add(
+                          EntrySubmissionValueChanged(value),
+                        ),
               ),
               if (state.validationError != null &&
                   state.validationError != AppStrings.proofRequired) ...[
@@ -62,9 +63,11 @@ class EntrySubmissionFormBody extends StatelessWidget {
               const SizedBox(height: AppDimens.spacingLg),
               ProofPickerTile(
                 proofPath: state.proofPath,
-                onPicked: (path) => context.read<EntrySubmissionBloc>().add(
-                      EntrySubmissionProofPicked(path),
-                    ),
+                onPicked: state.isSubmitting
+                    ? null
+                    : (path) => context.read<EntrySubmissionBloc>().add(
+                          EntrySubmissionProofPicked(path),
+                        ),
               ),
               if (state.validationError == AppStrings.proofRequired) ...[
                 const SizedBox(height: AppDimens.spacingSm),
@@ -73,20 +76,6 @@ class EntrySubmissionFormBody extends StatelessWidget {
                   style: TextStyle(color: AppColors.error),
                 ),
               ],
-              if (state.feedbackMessage != null) ...[
-                const SizedBox(height: AppDimens.spacingLg),
-                Text(
-                  state.feedbackMessage!,
-                  style: const TextStyle(color: AppColors.success),
-                ),
-              ],
-              const SizedBox(height: AppDimens.spacingXl),
-              SubmissionStatusBanner(
-                entries: state.challengeQueue,
-                onRetry: (id) => context.read<EntrySubmissionBloc>().add(
-                      EntrySubmissionRetryRequested(id),
-                    ),
-              ),
             ],
           ),
         ),
@@ -98,10 +87,15 @@ class EntrySubmissionFormBody extends StatelessWidget {
             AppDimens.spacingLg,
           ),
           child: PrimaryButton(
-            label: AppStrings.submit,
-            onPressed: () => context.read<EntrySubmissionBloc>().add(
-                  const EntrySubmissionFormSubmitted(),
-                ),
+            label: state.isSubmitting
+                ? AppStrings.submitting
+                : AppStrings.submit,
+            isLoading: state.isSubmitting,
+            onPressed: state.isSubmitting
+                ? null
+                : () => context.read<EntrySubmissionBloc>().add(
+                      const EntrySubmissionFormSubmitted(),
+                    ),
           ),
         ),
       ],

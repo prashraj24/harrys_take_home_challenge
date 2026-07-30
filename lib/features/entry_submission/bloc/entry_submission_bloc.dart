@@ -1,9 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_strings.dart';
-import '../../../core/queue/pending_entry.dart';
+import '../../../core/queue/submission_status.dart';
 import '../../../core/utils/formatters/value_formatters.dart';
 import '../repository/entry_submission_repository.dart';
 import 'entry_submission_events.dart';
@@ -21,32 +19,32 @@ class EntrySubmissionBloc
             challengeId: challengeId,
             isElapsedTime: isElapsedTime,
             valueText: '',
-            queue: const [],
           ),
         ) {
     on<EntrySubmissionStarted>(_onStarted);
     on<EntrySubmissionValueChanged>(_onValueChanged);
     on<EntrySubmissionProofPicked>(_onProofPicked);
     on<EntrySubmissionFormSubmitted>(_onSubmitted);
-    on<EntrySubmissionRetryRequested>(_onRetry);
-    on<EntrySubmissionQueueUpdated>(_onQueueUpdated);
-
-    _queueSub = _repository.watchQueue().listen((_) {
-      add(const EntrySubmissionQueueUpdated());
-    });
   }
 
   final EntrySubmissionRepository _repository;
-  StreamSubscription<List<PendingEntry>>? _queueSub;
 
-  Future<void> _onStarted(
+  void _onStarted(
     EntrySubmissionStarted event,
     Emitter<EntrySubmissionState> emit,
-  ) async {
+  ) {
     final current = state;
     if (current is! EntrySubmissionFormState) return;
-    final queue = await _repository.readQueue();
-    emit(current.copyWith(queue: queue, clearFeedback: true));
+    final draft = _repository.draftFor(event.challengeId);
+    if (draft == null) return;
+    emit(
+      current.copyWith(
+        valueText: draft.valueText,
+        proofPath: draft.proofPath,
+        clearProof: draft.proofPath == null,
+        clearValidation: true,
+      ),
+    );
   }
 
   void _onValueChanged(
@@ -54,14 +52,17 @@ class EntrySubmissionBloc
     Emitter<EntrySubmissionState> emit,
   ) {
     final current = state;
-    if (current is! EntrySubmissionFormState) return;
-    emit(
-      current.copyWith(
-        valueText: event.value,
-        clearValidation: true,
-        clearFeedback: true,
-      ),
+    if (current is! EntrySubmissionFormState || current.isSubmitting) return;
+    final next = current.copyWith(
+      valueText: event.value,
+      clearValidation: true,
     );
+    _repository.saveDraft(
+      challengeId: next.challengeId,
+      valueText: next.valueText,
+      proofPath: next.proofPath,
+    );
+    emit(next);
   }
 
   void _onProofPicked(
@@ -69,14 +70,17 @@ class EntrySubmissionBloc
     Emitter<EntrySubmissionState> emit,
   ) {
     final current = state;
-    if (current is! EntrySubmissionFormState) return;
-    emit(
-      current.copyWith(
-        proofPath: event.path,
-        clearValidation: true,
-        clearFeedback: true,
-      ),
+    if (current is! EntrySubmissionFormState || current.isSubmitting) return;
+    final next = current.copyWith(
+      proofPath: event.path,
+      clearValidation: true,
     );
+    _repository.saveDraft(
+      challengeId: next.challengeId,
+      valueText: next.valueText,
+      proofPath: next.proofPath,
+    );
+    emit(next);
   }
 
   Future<void> _onSubmitted(
@@ -84,7 +88,7 @@ class EntrySubmissionBloc
     Emitter<EntrySubmissionState> emit,
   ) async {
     final current = state;
-    if (current is! EntrySubmissionFormState) return;
+    if (current is! EntrySubmissionFormState || current.isSubmitting) return;
 
     final parsed = current.isElapsedTime
         ? parseTimeToSeconds(current.valueText)
@@ -105,38 +109,21 @@ class EntrySubmissionBloc
       return;
     }
 
-    await _repository.enqueue(
+    emit(current.copyWith(isSubmitting: true, clearValidation: true));
+
+    final result = await _repository.enqueue(
       challengeId: current.challengeId,
       value: parsed,
       unit: current.isElapsedTime ? 'seconds' : 'reps',
       proofPath: current.proofPath!,
     );
 
-    emit(const EntrySubmissionAccepted());
-  }
+    _repository.clearDraft(current.challengeId);
 
-  Future<void> _onRetry(
-    EntrySubmissionRetryRequested event,
-    Emitter<EntrySubmissionState> emit,
-  ) async {
-    await _repository.retryManually(event.entryId);
-    final current = state;
-    if (current is! EntrySubmissionFormState) return;
-    emit(current.copyWith(queue: await _repository.readQueue()));
-  }
-
-  Future<void> _onQueueUpdated(
-    EntrySubmissionQueueUpdated event,
-    Emitter<EntrySubmissionState> emit,
-  ) async {
-    final current = state;
-    if (current is! EntrySubmissionFormState) return;
-    emit(current.copyWith(queue: await _repository.readQueue()));
-  }
-
-  @override
-  Future<void> close() async {
-    await _queueSub?.cancel();
-    return super.close();
+    emit(
+      EntrySubmissionAccepted(
+        uploadedImmediately: result.status == SubmissionStatus.verified,
+      ),
+    );
   }
 }

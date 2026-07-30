@@ -10,6 +10,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/queue/pending_entry.dart';
 import '../../../core/queue/pending_entry_queue.dart';
 import '../../../core/queue/submission_status.dart';
+import '../models/submission_draft.dart';
 
 class EntrySubmissionRepository {
   EntrySubmissionRepository({
@@ -31,9 +32,29 @@ class EntrySubmissionRepository {
   Future<void>? _inFlight;
   bool _wasOffline = false;
 
+  /// Challenge-scoped form drafts (value + proof path), app lifetime only.
+  final Map<String, SubmissionDraft> _drafts = {};
+
   Stream<List<PendingEntry>> watchQueue() => _pendingQueue.watch();
 
   Future<List<PendingEntry>> readQueue() => _pendingQueue.readAll();
+
+  SubmissionDraft? draftFor(String challengeId) => _drafts[challengeId];
+
+  void saveDraft({
+    required String challengeId,
+    required String valueText,
+    String? proofPath,
+  }) {
+    _drafts[challengeId] = SubmissionDraft(
+      valueText: valueText,
+      proofPath: proofPath,
+    );
+  }
+
+  void clearDraft(String challengeId) {
+    _drafts.remove(challengeId);
+  }
 
   bool get isOffline => _apiClient.isOffline;
 
@@ -86,8 +107,9 @@ class EntrySubmissionRepository {
     // Persist before any network attempt / UI success reporting.
     await _pendingQueue.upsert(entry);
     _ensurePolling();
-    unawaited(processQueue());
-    return entry;
+    // Await the first drain so the UI can tell verified vs still-queued.
+    await processQueue();
+    return await _pendingQueue.getById(entry.id) ?? entry;
   }
 
   Future<void> retryManually(String entryId) async {

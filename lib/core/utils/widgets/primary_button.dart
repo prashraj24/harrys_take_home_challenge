@@ -9,35 +9,57 @@ class PrimaryButton extends StatelessWidget {
     required this.onPressed,
     super.key,
     this.enabled = true,
+    this.isLoading = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool enabled;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
-    final isEnabled = enabled && onPressed != null;
+    final isEnabled = enabled && onPressed != null && !isLoading;
     return SizedBox(
       width: double.infinity,
       height: AppDimens.buttonHeight,
       child: ElevatedButton(
         onPressed: isEnabled ? onPressed : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: isEnabled
+          backgroundColor: isEnabled || isLoading
               ? AppColors.primary
               : AppColors.chipInactive,
-          foregroundColor: isEnabled
+          foregroundColor: isEnabled || isLoading
               ? AppColors.textPrimary
               : AppColors.textDisabled,
-          disabledBackgroundColor: AppColors.chipInactive,
-          disabledForegroundColor: AppColors.textDisabled,
+          disabledBackgroundColor: isLoading
+              ? AppColors.primary
+              : AppColors.chipInactive,
+          disabledForegroundColor: isLoading
+              ? AppColors.textPrimary
+              : AppColors.textDisabled,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimens.radiusMd),
           ),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),
-        child: Text(label),
+        child: isLoading
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: AppDimens.spacingSm),
+                  Text(label),
+                ],
+              )
+            : Text(label),
       ),
     );
   }

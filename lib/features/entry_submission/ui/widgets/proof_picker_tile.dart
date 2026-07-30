@@ -8,15 +8,33 @@ import '../../../../core/constants/app_dimens.dart';
 import '../../../../core/constants/app_strings.dart';
 
 class ProofPickerTile extends StatelessWidget {
-  const ProofPickerTile({required this.proofPath, required this.onPicked, super.key});
+  const ProofPickerTile({
+    required this.proofPath,
+    required this.onPicked,
+    super.key,
+  });
 
   final String? proofPath;
-  final ValueChanged<String> onPicked;
+  final ValueChanged<String>? onPicked;
 
-  static const _imageExtensions = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.heic', '.heif'};
+  static const _imageExtensions = {
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.gif',
+    '.webp',
+    '.bmp',
+    '.heic',
+    '.heif',
+  };
 
   Future<void> _pick(BuildContext context) async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any, allowMultiple: false);
+    final onPicked = this.onPicked;
+    if (onPicked == null) return;
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.any,
+      allowMultiple: false,
+    );
     final path = result?.files.single.path;
     if (path != null) {
       onPicked(path);
@@ -35,9 +53,10 @@ class ProofPickerTile extends StatelessWidget {
     final hasFile = proofPath != null && proofPath!.isNotEmpty;
     final fileName = hasFile ? proofPath!.split('/').last : null;
     final showPreview = hasFile && _isImagePath(proofPath!);
+    final enabled = onPicked != null;
 
     return InkWell(
-      onTap: () => _pick(context),
+      onTap: enabled ? () => _pick(context) : null,
       borderRadius: BorderRadius.circular(AppDimens.radiusMd),
       child: Container(
         width: double.infinity,
@@ -52,7 +71,10 @@ class ProofPickerTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(showPreview ? Icons.image_outlined : Icons.attach_file, color: AppColors.primary),
+                Icon(
+                  showPreview ? Icons.image_outlined : Icons.attach_file,
+                  color: AppColors.primary,
+                ),
                 const SizedBox(width: AppDimens.spacingMd),
                 Expanded(
                   child: Column(
@@ -60,12 +82,18 @@ class ProofPickerTile extends StatelessWidget {
                     children: [
                       Text(
                         hasFile ? AppStrings.changeProof : AppStrings.pickProof,
-                        style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: AppDimens.spacingXs),
                       Text(
                         fileName ?? AppStrings.noProofSelected,
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                        ),
                       ),
                     ],
                   ),

@@ -40,7 +40,7 @@ FakeApiClient testApi({bool isOffline = false, double failureRate = 0}) {
 }
 
 void main() {
-  test('persists queued entry before upload and marks verified on success', () async {
+  test('persists then uploads on enqueue and marks verified on success', () async {
     final api = testApi();
     final queue = InMemoryPendingEntryQueue();
     final repo = EntrySubmissionRepository(apiClient: api, pendingQueue: queue, uuid: const Uuid());
@@ -52,13 +52,8 @@ void main() {
       proofPath: '/tmp/proof.jpg',
     );
 
-    expect(entry.status, SubmissionStatus.queued);
     expect(await queue.getById(entry.id), isNotNull);
-
-    await repo.processQueue();
-
-    final updated = await queue.getById(entry.id);
-    expect(updated?.status, SubmissionStatus.verified);
+    expect(entry.status, SubmissionStatus.verified);
   });
 
   test('offline does not consume attempt count', () async {
@@ -72,11 +67,9 @@ void main() {
       unit: 'seconds',
       proofPath: '/tmp/proof.jpg',
     );
-    await repo.processQueue();
 
-    final updated = await queue.getById(entry.id);
-    expect(updated?.status, SubmissionStatus.queued);
-    expect(updated?.attemptCount, 0);
+    expect(entry.status, SubmissionStatus.queued);
+    expect(entry.attemptCount, 0);
   });
 
   test('API failure increments attempts and fails after cap', () async {
@@ -90,8 +83,8 @@ void main() {
       unit: 'reps',
       proofPath: '/tmp/proof.mp4',
     );
-    await repo.processQueue();
 
+    // First attempt already ran inside enqueue; clear backoff and keep failing.
     for (var i = 0; i < AppDurations.maxAutomaticRetries; i++) {
       final current = await queue.getById(entry.id);
       if (current?.status == SubmissionStatus.failed) break;

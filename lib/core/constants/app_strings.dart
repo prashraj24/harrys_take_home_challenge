@@ -4,6 +4,7 @@ abstract final class AppStrings {
   static const String submitTitle = 'Submit Entry';
   static const String enterChallenge = 'Enter Challenge';
   static const String submit = 'Submit';
+  static const String submitting = 'Submitting…';
   static const String retry = 'Retry';
   static const String next = 'Next';
   static const String back = 'Back';
@@ -56,10 +57,13 @@ abstract final class AppStrings {
 
   static const String submissionQueuedFeedback =
       'Entry saved and queued for upload.';
+  static const String submissionSuccessFeedback =
+      'Entry submitted successfully';
   static const String submissionVerifiedFeedback = 'Entry verified.';
   static const String submissionFailedFeedback =
       'Upload failed. Tap Retry to try again.';
 
   static const String yourPendingResult = 'Your pending result';
+  static const String yourFailedResult = 'Upload failed';
   static const String yourLocalVerified = 'Your verified result (local)';
 }

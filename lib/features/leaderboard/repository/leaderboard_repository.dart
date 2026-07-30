@@ -93,9 +93,9 @@ class LeaderboardRepository {
 
   List<Challenge> challengesFromFeed(ChallengeFeed feed) => feed.challenges;
 
-  /// Pending / uploading only — shown above the ranked board.
+  /// Pending / uploading / failed — shown above the ranked board.
   /// Always shown for the selected challenge (not gated by category filter),
-  /// so an offline/queued submission stays visible as "my pending result."
+  /// so an offline/queued/failed submission stays visible as "my result."
   List<LeaderboardRow> _pendingRowsForChallenge({
     required List<PendingEntry> pending,
     required Challenge challenge,
@@ -104,13 +104,14 @@ class LeaderboardRepository {
     return [
       for (final entry in pending)
         if (entry.challengeId == challenge.id &&
-            entry.status != SubmissionStatus.verified &&
-            entry.status != SubmissionStatus.failed)
+            entry.status != SubmissionStatus.verified)
           LeaderboardRow(
             athlete: Athlete.local,
             canonicalValue: entry.value,
             displayValue: formatCanonicalValue(entry.value, challenge.metric),
-            kind: LeaderboardRowKind.pending,
+            kind: entry.status == SubmissionStatus.failed
+                ? LeaderboardRowKind.failed
+                : LeaderboardRowKind.pending,
             entryId: entry.id,
             recordedAt: entry.createdAt,
           ),

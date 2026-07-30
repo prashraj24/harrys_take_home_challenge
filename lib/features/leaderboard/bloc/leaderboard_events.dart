@@ -55,3 +55,12 @@ final class LeaderboardSimulateFailureToggled extends LeaderboardEvent {
   @override
   List<Object?> get props => [enabled];
 }
+
+final class LeaderboardRetryRequested extends LeaderboardEvent {
+  const LeaderboardRetryRequested(this.entryId);
+
+  final String entryId;
+
+  @override
+  List<Object?> get props => [entryId];
+}

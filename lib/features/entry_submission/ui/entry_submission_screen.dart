@@ -35,17 +35,21 @@ class EntrySubmissionScreen extends StatelessWidget {
       child: BlocListener<EntrySubmissionBloc, EntrySubmissionState>(
         listener: (context, state) {
           if (state is EntrySubmissionAccepted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(AppStrings.submissionQueuedFeedback),
-                duration: AppDurations.snackBar,
-              ),
-            );
+            final messenger = ScaffoldMessenger.of(context);
+            final message = state.uploadedImmediately
+                ? AppStrings.submissionSuccessFeedback
+                : AppStrings.submissionQueuedFeedback;
             // Force leaderboard to re-merge the queue after submit.
             context.read<LeaderboardBloc>().add(
                   const LeaderboardQueueUpdated(),
                 );
             Navigator.of(context).pop();
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(message),
+                duration: AppDurations.snackBar,
+              ),
+            );
           }
         },
         child: Scaffold(

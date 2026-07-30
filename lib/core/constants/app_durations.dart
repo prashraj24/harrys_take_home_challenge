@@ -12,7 +12,7 @@ abstract final class AppDurations {
   ];
 
   static const Duration retryBackoffCap = Duration(seconds: 60);
-  static const int maxAutomaticRetries = 5;
+  static const int maxAutomaticRetries = 5; //? Change here for retry count
 
   static Duration backoffForAttempt(int attemptCount) {
     if (attemptCount <= 0) {

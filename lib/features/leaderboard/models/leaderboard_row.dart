@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'athlete.dart';
 
-enum LeaderboardRowKind { ranked, pending, localVerified }
+enum LeaderboardRowKind { ranked, pending, failed, localVerified }
 
 final class LeaderboardRow extends Equatable {
   const LeaderboardRow({
@@ -24,6 +24,9 @@ final class LeaderboardRow extends Equatable {
   final DateTime? recordedAt;
 
   bool get isPending => kind == LeaderboardRowKind.pending;
+  bool get isFailed => kind == LeaderboardRowKind.failed;
+  bool get isSpecial =>
+      kind == LeaderboardRowKind.pending || kind == LeaderboardRowKind.failed;
 
   @override
   List<Object?> get props => [

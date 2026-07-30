@@ -37,16 +37,3 @@ final class EntrySubmissionProofPicked extends EntrySubmissionEvent {
 final class EntrySubmissionFormSubmitted extends EntrySubmissionEvent {
   const EntrySubmissionFormSubmitted();
 }
-
-final class EntrySubmissionRetryRequested extends EntrySubmissionEvent {
-  const EntrySubmissionRetryRequested(this.entryId);
-
-  final String entryId;
-
-  @override
-  List<Object?> get props => [entryId];
-}
-
-final class EntrySubmissionQueueUpdated extends EntrySubmissionEvent {
-  const EntrySubmissionQueueUpdated();
-}
