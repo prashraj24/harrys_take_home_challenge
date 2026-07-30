@@ -35,6 +35,14 @@
   UI? **Assumed:** keep it in the leaderboard merge as a **verified
   (local)** row for `ath_local` so a successful demo submission does not
   vanish after leaving "pending." Still never mutates the JSON asset.
+- Multiple valid entries for the same athlete in one challenge: should each
+  appear as its own leaderboard row? **Assumed:** no — **best-per-athlete
+  only.** After eligibility filters, keep a single result per athlete using
+  `rank_direction` (lowest time for `asc`, highest reps for `desc`; ties
+  break on earlier `recorded_at`). The same rule applies to multiple
+  locally verified `ath_local` submissions: only the best one is merged
+  onto the leaderboard (pending/in-flight rows can still show separately
+  until they resolve).
 
 ## b) Architecture
 

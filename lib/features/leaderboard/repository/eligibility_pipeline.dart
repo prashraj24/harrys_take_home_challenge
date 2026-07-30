@@ -38,17 +38,33 @@ EligibilityResult buildEligibleRanking({
       .toList();
 
   final integrityIssues = <IntegrityIssue>[];
-  final duplicateIds = _duplicateSourceActivityIds(challengeEntries);
-  if (duplicateIds.isNotEmpty) {
+  final duplicateGroups = _duplicateSourceActivityGroups(challengeEntries);
+  if (duplicateGroups.isNotEmpty) {
+    final duplicateEntries =
+        duplicateGroups.values.expand((group) => group).toList();
     integrityIssues.add(
       IntegrityIssue(
         type: IntegrityIssueType.duplicateSourceActivity,
         message:
-            'Duplicate source_activity_id across athletes: ${duplicateIds.keys.join(', ')}',
-        entryIds: duplicateIds.values.expand((ids) => ids).toList(),
+            'Duplicate source_activity_id across athletes: ${duplicateGroups.keys.join(', ')}',
+        entryIds: duplicateEntries.map((e) => e.entryId).toList(),
+        details: [
+          for (final entry in duplicateEntries)
+            IntegrityIssueDetail(
+              entryId: entry.entryId,
+              athleteName:
+                  athletesById[entry.athleteId]?.displayName ?? entry.athleteId,
+              sourceActivityId: entry.sourceActivityId,
+            ),
+        ],
       ),
     );
   }
+
+  final duplicateIds = {
+    for (final group in duplicateGroups.entries)
+      group.key: group.value.map((e) => e.entryId).toList(),
+  };
 
   var working = filterByVerifiedStatus(challengeEntries);
   working = filterByTimeWindow(working, challenge);
@@ -109,26 +125,35 @@ List<Entry> filterByTimeWindow(List<Entry> entries, Challenge challenge) {
   }
 
   final eligible = <Entry>[];
-  final conflictIds = <String>[];
+  final conflictEntries = <Entry>[];
 
   for (final entry in entries) {
     final athlete = athletesById[entry.athleteId];
     if (athlete == null) continue;
     if (!athlete.member) {
-      conflictIds.add(entry.entryId);
+      conflictEntries.add(entry);
       continue;
     }
     eligible.add(entry);
   }
 
-  final issues = conflictIds.isEmpty
+  final issues = conflictEntries.isEmpty
       ? const <IntegrityIssue>[]
       : [
           IntegrityIssue(
             type: IntegrityIssueType.membershipConflict,
             message:
                 'Verified non-member entries excluded from membership-required challenge',
-            entryIds: conflictIds,
+            entryIds: conflictEntries.map((e) => e.entryId).toList(),
+            details: [
+              for (final entry in conflictEntries)
+                IntegrityIssueDetail(
+                  entryId: entry.entryId,
+                  athleteName: athletesById[entry.athleteId]?.displayName ??
+                      entry.athleteId,
+                  sourceActivityId: entry.sourceActivityId,
+                ),
+            ],
           ),
         ];
 
@@ -194,7 +219,7 @@ List<NormalizedEntry> rankEntries(
   return sorted;
 }
 
-Map<String, List<String>> _duplicateSourceActivityIds(List<Entry> entries) {
+Map<String, List<Entry>> _duplicateSourceActivityGroups(List<Entry> entries) {
   final byActivity = <String, List<Entry>>{};
   for (final entry in entries) {
     final activityId = entry.sourceActivityId;
@@ -202,11 +227,11 @@ Map<String, List<String>> _duplicateSourceActivityIds(List<Entry> entries) {
     byActivity.putIfAbsent(activityId, () => []).add(entry);
   }
 
-  final duplicates = <String, List<String>>{};
+  final duplicates = <String, List<Entry>>{};
   for (final entry in byActivity.entries) {
     final athleteIds = entry.value.map((e) => e.athleteId).toSet();
     if (athleteIds.length > 1) {
-      duplicates[entry.key] = entry.value.map((e) => e.entryId).toList();
+      duplicates[entry.key] = entry.value;
     }
   }
   return duplicates;

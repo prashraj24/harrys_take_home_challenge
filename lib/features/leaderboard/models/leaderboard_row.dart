@@ -39,19 +39,44 @@ final class LeaderboardRow extends Equatable {
 
 enum IntegrityIssueType { duplicateSourceActivity, membershipConflict }
 
+final class IntegrityIssueDetail extends Equatable {
+  const IntegrityIssueDetail({
+    required this.entryId,
+    required this.athleteName,
+    this.sourceActivityId,
+  });
+
+  final String entryId;
+  final String athleteName;
+  final String? sourceActivityId;
+
+  String get displayLine {
+    final activity = sourceActivityId;
+    if (activity == null || activity.isEmpty) {
+      return '$entryId — $athleteName';
+    }
+    return '$entryId — $athleteName ($activity)';
+  }
+
+  @override
+  List<Object?> get props => [entryId, athleteName, sourceActivityId];
+}
+
 final class IntegrityIssue extends Equatable {
   const IntegrityIssue({
     required this.type,
     required this.message,
     required this.entryIds,
+    this.details = const [],
   });
 
   final IntegrityIssueType type;
   final String message;
   final List<String> entryIds;
+  final List<IntegrityIssueDetail> details;
 
   @override
-  List<Object?> get props => [type, message, entryIds];
+  List<Object?> get props => [type, message, entryIds, details];
 }
 
 final class LeaderboardSnapshot extends Equatable {

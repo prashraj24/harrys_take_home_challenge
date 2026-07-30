@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/queue/pending_entry.dart';
+import '../../../core/queue/submission_status.dart';
 
 sealed class EntrySubmissionState extends Equatable {
   const EntrySubmissionState();
@@ -32,8 +33,15 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
   final bool simulateOffline;
   final bool simulateFailure;
 
-  List<PendingEntry> get challengeQueue =>
-      queue.where((e) => e.challengeId == challengeId).toList();
+  /// In-flight / failed items for this challenge — verified ones belong on
+  /// the leaderboard, not the submit screen.
+  List<PendingEntry> get challengeQueue => queue
+      .where(
+        (e) =>
+            e.challengeId == challengeId &&
+            e.status != SubmissionStatus.verified,
+      )
+      .toList();
 
   EntrySubmissionFormState copyWith({
     String? challengeId,
@@ -78,4 +86,8 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
     simulateOffline,
     simulateFailure,
   ];
+}
+
+final class EntrySubmissionAccepted extends EntrySubmissionState {
+  const EntrySubmissionAccepted();
 }

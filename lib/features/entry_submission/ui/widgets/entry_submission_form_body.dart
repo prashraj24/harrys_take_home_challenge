@@ -20,81 +20,93 @@ class EntrySubmissionFormBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(AppDimens.spacingLg),
+    return Column(
       children: [
-        const Text(
-          AppStrings.submitTitle,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(AppDimens.spacingLg),
+            children: [
+              const Text(
+                AppStrings.submitTitle,
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: AppDimens.spacingXl),
+              Text(
+                state.isElapsedTime
+                    ? AppStrings.valueLabelTime
+                    : AppStrings.valueLabelReps,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: AppDimens.spacingSm),
+              ValueInputField(
+                isElapsedTime: state.isElapsedTime,
+                valueText: state.valueText,
+                onChanged: (value) => context.read<EntrySubmissionBloc>().add(
+                      EntrySubmissionValueChanged(value),
+                    ),
+              ),
+              if (state.validationError != null) ...[
+                const SizedBox(height: AppDimens.spacingSm),
+                Text(
+                  state.validationError!,
+                  style: const TextStyle(color: AppColors.error),
+                ),
+              ],
+              const SizedBox(height: AppDimens.spacingLg),
+              ProofPickerTile(
+                proofPath: state.proofPath,
+                onPicked: (path) => context.read<EntrySubmissionBloc>().add(
+                      EntrySubmissionProofPicked(path),
+                    ),
+              ),
+              if (state.feedbackMessage != null) ...[
+                const SizedBox(height: AppDimens.spacingLg),
+                Text(
+                  state.feedbackMessage!,
+                  style: const TextStyle(color: AppColors.success),
+                ),
+              ],
+              const SizedBox(height: AppDimens.spacingXl),
+              SubmissionStatusBanner(
+                entries: state.challengeQueue,
+                onRetry: (id) => context.read<EntrySubmissionBloc>().add(
+                      EntrySubmissionRetryRequested(id),
+                    ),
+              ),
+              const SizedBox(height: AppDimens.spacingLg),
+              DebugDemoPanel(
+                simulateOffline: state.simulateOffline,
+                simulateFailure: state.simulateFailure,
+                onOfflineChanged: (enabled) => context
+                    .read<EntrySubmissionBloc>()
+                    .add(EntrySubmissionSimulateOfflineToggled(enabled)),
+                onFailureChanged: (enabled) => context
+                    .read<EntrySubmissionBloc>()
+                    .add(EntrySubmissionSimulateFailureToggled(enabled)),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: AppDimens.spacingXl),
-        Text(
-          state.isElapsedTime
-              ? AppStrings.valueLabelTime
-              : AppStrings.valueLabelReps,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w600,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppDimens.spacingLg,
+            AppDimens.spacingSm,
+            AppDimens.spacingLg,
+            AppDimens.spacingLg,
           ),
-        ),
-        const SizedBox(height: AppDimens.spacingSm),
-        ValueInputField(
-          isElapsedTime: state.isElapsedTime,
-          valueText: state.valueText,
-          onChanged: (value) => context.read<EntrySubmissionBloc>().add(
-            EntrySubmissionValueChanged(value),
+          child: PrimaryButton(
+            label: AppStrings.submit,
+            onPressed: () => context.read<EntrySubmissionBloc>().add(
+                  const EntrySubmissionFormSubmitted(),
+                ),
           ),
-        ),
-        if (state.validationError != null) ...[
-          const SizedBox(height: AppDimens.spacingSm),
-          Text(
-            state.validationError!,
-            style: const TextStyle(color: AppColors.error),
-          ),
-        ],
-        const SizedBox(height: AppDimens.spacingLg),
-        ProofPickerTile(
-          proofPath: state.proofPath,
-          onPicked: (path) => context.read<EntrySubmissionBloc>().add(
-            EntrySubmissionProofPicked(path),
-          ),
-        ),
-        const SizedBox(height: AppDimens.spacingLg),
-        if (state.feedbackMessage != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppDimens.spacingMd),
-            child: Text(
-              state.feedbackMessage!,
-              style: const TextStyle(color: AppColors.success),
-            ),
-          ),
-        PrimaryButton(
-          label: AppStrings.submit,
-          onPressed: () => context.read<EntrySubmissionBloc>().add(
-            const EntrySubmissionFormSubmitted(),
-          ),
-        ),
-        const SizedBox(height: AppDimens.spacingXl),
-        SubmissionStatusBanner(
-          entries: state.challengeQueue,
-          onRetry: (id) => context.read<EntrySubmissionBloc>().add(
-            EntrySubmissionRetryRequested(id),
-          ),
-        ),
-        const SizedBox(height: AppDimens.spacingLg),
-        DebugDemoPanel(
-          simulateOffline: state.simulateOffline,
-          simulateFailure: state.simulateFailure,
-          onOfflineChanged: (enabled) => context
-              .read<EntrySubmissionBloc>()
-              .add(EntrySubmissionSimulateOfflineToggled(enabled)),
-          onFailureChanged: (enabled) => context
-              .read<EntrySubmissionBloc>()
-              .add(EntrySubmissionSimulateFailureToggled(enabled)),
         ),
       ],
     );

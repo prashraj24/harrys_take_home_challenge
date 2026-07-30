@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_durations.dart';
+import '../../../core/constants/app_strings.dart';
 import '../bloc/entry_submission_bloc.dart';
 import '../bloc/entry_submission_events.dart';
 import '../bloc/entry_submission_state.dart';
@@ -28,22 +30,37 @@ class EntrySubmissionScreen extends StatelessWidget {
         challengeId: challengeId,
         isElapsedTime: isElapsedTime,
       )..add(EntrySubmissionStarted(challengeId: challengeId)),
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
+      child: BlocListener<EntrySubmissionBloc, EntrySubmissionState>(
+        listener: (context, state) {
+          if (state is EntrySubmissionAccepted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(AppStrings.submissionQueuedFeedback),
+                duration: AppDurations.snackBar,
+              ),
+            );
+            Navigator.of(context).pop();
+          }
+        },
+        child: Scaffold(
           backgroundColor: AppColors.background,
-          foregroundColor: AppColors.textPrimary,
-          title: Text(challengeName),
-          elevation: 0,
-        ),
-        body: SafeArea(
-          child: BlocBuilder<EntrySubmissionBloc, EntrySubmissionState>(
-            builder: (context, state) {
-              if (state is! EntrySubmissionFormState) {
-                return const SizedBox.shrink();
-              }
-              return EntrySubmissionFormBody(state: state);
-            },
+          appBar: AppBar(
+            backgroundColor: AppColors.background,
+            foregroundColor: AppColors.textPrimary,
+            title: Text(challengeName),
+            elevation: 0,
+          ),
+          body: SafeArea(
+            child: BlocBuilder<EntrySubmissionBloc, EntrySubmissionState>(
+              buildWhen: (previous, current) =>
+                  current is! EntrySubmissionAccepted,
+              builder: (context, state) {
+                if (state is! EntrySubmissionFormState) {
+                  return const SizedBox.shrink();
+                }
+                return EntrySubmissionFormBody(state: state);
+              },
+            ),
           ),
         ),
       ),

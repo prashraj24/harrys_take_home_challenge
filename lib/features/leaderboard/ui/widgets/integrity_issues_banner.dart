@@ -43,17 +43,32 @@ class IntegrityIssuesBanner extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppDimens.spacingSm),
-          for (final issue in issues)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppDimens.spacingXs),
-              child: Text(
-                '• ${_labelFor(issue)} (${issue.entryIds.length})',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
+          for (final issue in issues) ...[
+            Text(
+              _labelFor(issue),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
+            const SizedBox(height: AppDimens.spacingXs),
+            for (final detail in issue.details)
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: AppDimens.spacingMd,
+                  bottom: AppDimens.spacingXs,
+                ),
+                child: Text(
+                  '• ${detail.displayLine}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            const SizedBox(height: AppDimens.spacingSm),
+          ],
         ],
       ),
     );

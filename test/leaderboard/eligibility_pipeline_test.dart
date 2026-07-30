@@ -50,6 +50,12 @@ void main() {
       expect(ids.contains('ent_1002'), isFalse);
       expect(ids.contains('ent_1005'), isFalse);
       expect(result.integrityIssues.any((i) => i.type == IntegrityIssueType.duplicateSourceActivity), isTrue);
+      final dupIssue = result.integrityIssues.firstWhere(
+        (i) => i.type == IntegrityIssueType.duplicateSourceActivity,
+      );
+      expect(dupIssue.details.length, 2);
+      expect(dupIssue.details.map((d) => d.entryId), containsAll(['ent_1002', 'ent_1005']));
+      expect(dupIssue.details.every((d) => d.sourceActivityId == 'strava_88399001'), isTrue);
     });
 
     test('keeps best per athlete and ranks asc by time', () {

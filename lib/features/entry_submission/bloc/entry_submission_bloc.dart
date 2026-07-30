@@ -116,16 +116,7 @@ class EntrySubmissionBloc
       proofPath: current.proofPath!,
     );
 
-    final queue = await _repository.readQueue();
-    emit(
-      current.copyWith(
-        valueText: '',
-        clearProof: true,
-        clearValidation: true,
-        feedbackMessage: AppStrings.submissionQueuedFeedback,
-        queue: queue,
-      ),
-    );
+    emit(const EntrySubmissionAccepted());
   }
 
   Future<void> _onRetry(

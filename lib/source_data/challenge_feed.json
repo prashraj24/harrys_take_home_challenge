@@ -2,7 +2,6 @@
   "_comment": "Exported from the Harry's officials console. This is real-shaped data, warts and all.",
   "generated_at": "2026-03-16T09:14:22Z",
   "server_time": "2026-03-16T09:14:22Z",
-
   "challenges": [
     {
       "id": "chal_clock_the_3",
@@ -15,7 +14,11 @@
       "opens_at": "2026-03-09T00:00:00+11:00",
       "closes_at": "2026-03-15T23:59:59+11:00",
       "membership_required": false,
-      "categories": ["open_male", "open_female", "masters_40plus"]
+      "categories": [
+        "open_male",
+        "open_female",
+        "masters_40plus"
+      ]
     },
     {
       "id": "chal_press_under_pressure",
@@ -28,20 +31,63 @@
       "opens_at": "2026-03-09T00:00:00+11:00",
       "closes_at": "2026-03-15T23:59:59+11:00",
       "membership_required": true,
-      "categories": ["open_male", "open_female"]
+      "categories": [
+        "open_male",
+        "open_female"
+      ]
     }
   ],
-
   "athletes": [
-    { "id": "ath_001", "display_name": "Nikki R.", "category": "open_female", "state": "VIC", "member": true },
-    { "id": "ath_002", "display_name": "Cam T.", "category": "open_male", "state": "VIC", "member": true },
-    { "id": "ath_003", "display_name": "Brad K.", "category": "open_male", "state": "WA", "member": false },
-    { "id": "ath_004", "display_name": "Lou M.", "category": "masters_40plus", "state": "NSW", "member": true },
-    { "id": "ath_005", "display_name": "Sarah P.", "category": null, "state": "QLD", "member": true },
-    { "id": "ath_006", "display_name": "Andy W.", "category": "open_male", "state": "VIC", "member": false },
-    { "id": "ath_007", "display_name": "Rosanna D.", "category": "open_female", "state": "SA", "member": true }
+    {
+      "id": "ath_001",
+      "display_name": "Nikki R.",
+      "category": "open_female",
+      "state": "VIC",
+      "member": true
+    },
+    {
+      "id": "ath_002",
+      "display_name": "Cam T.",
+      "category": "open_male",
+      "state": "VIC",
+      "member": true
+    },
+    {
+      "id": "ath_003",
+      "display_name": "Brad K.",
+      "category": "open_male",
+      "state": "WA",
+      "member": false
+    },
+    {
+      "id": "ath_004",
+      "display_name": "Lou M.",
+      "category": "masters_40plus",
+      "state": "NSW",
+      "member": true
+    },
+    {
+      "id": "ath_005",
+      "display_name": "Sarah P.",
+      "category": null,
+      "state": "QLD",
+      "member": true
+    },
+    {
+      "id": "ath_006",
+      "display_name": "Andy W.",
+      "category": "open_male",
+      "state": "VIC",
+      "member": false
+    },
+    {
+      "id": "ath_007",
+      "display_name": "Rosanna D.",
+      "category": "open_female",
+      "state": "SA",
+      "member": true
+    }
   ],
-
   "entries": [
     {
       "entry_id": "ent_1001",
