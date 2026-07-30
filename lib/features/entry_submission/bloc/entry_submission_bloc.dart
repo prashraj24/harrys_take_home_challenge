@@ -15,24 +15,20 @@ class EntrySubmissionBloc
     required EntrySubmissionRepository repository,
     required String challengeId,
     required bool isElapsedTime,
-  }) : _repository = repository,
-       super(
-         EntrySubmissionFormState(
-           challengeId: challengeId,
-           isElapsedTime: isElapsedTime,
-           valueText: '',
-           queue: const [],
-           simulateOffline: repository.isOffline,
-           simulateFailure: repository.failureRate >= 0.5,
-         ),
-       ) {
+  })  : _repository = repository,
+        super(
+          EntrySubmissionFormState(
+            challengeId: challengeId,
+            isElapsedTime: isElapsedTime,
+            valueText: '',
+            queue: const [],
+          ),
+        ) {
     on<EntrySubmissionStarted>(_onStarted);
     on<EntrySubmissionValueChanged>(_onValueChanged);
     on<EntrySubmissionProofPicked>(_onProofPicked);
     on<EntrySubmissionFormSubmitted>(_onSubmitted);
     on<EntrySubmissionRetryRequested>(_onRetry);
-    on<EntrySubmissionSimulateOfflineToggled>(_onOfflineToggled);
-    on<EntrySubmissionSimulateFailureToggled>(_onFailureToggled);
     on<EntrySubmissionQueueUpdated>(_onQueueUpdated);
 
     _queueSub = _repository.watchQueue().listen((_) {
@@ -127,26 +123,6 @@ class EntrySubmissionBloc
     final current = state;
     if (current is! EntrySubmissionFormState) return;
     emit(current.copyWith(queue: await _repository.readQueue()));
-  }
-
-  void _onOfflineToggled(
-    EntrySubmissionSimulateOfflineToggled event,
-    Emitter<EntrySubmissionState> emit,
-  ) {
-    _repository.isOffline = event.enabled;
-    final current = state;
-    if (current is! EntrySubmissionFormState) return;
-    emit(current.copyWith(simulateOffline: event.enabled));
-  }
-
-  void _onFailureToggled(
-    EntrySubmissionSimulateFailureToggled event,
-    Emitter<EntrySubmissionState> emit,
-  ) {
-    _repository.failureRate = event.enabled ? 0.5 : 0;
-    final current = state;
-    if (current is! EntrySubmissionFormState) return;
-    emit(current.copyWith(simulateFailure: event.enabled));
   }
 
   Future<void> _onQueueUpdated(

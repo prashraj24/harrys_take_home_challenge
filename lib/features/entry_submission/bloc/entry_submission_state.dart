@@ -16,8 +16,6 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
     required this.isElapsedTime,
     required this.valueText,
     required this.queue,
-    required this.simulateOffline,
-    required this.simulateFailure,
     this.proofPath,
     this.validationError,
     this.feedbackMessage,
@@ -30,8 +28,6 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
   final String? validationError;
   final String? feedbackMessage;
   final List<PendingEntry> queue;
-  final bool simulateOffline;
-  final bool simulateFailure;
 
   /// In-flight / failed items for this challenge — verified ones belong on
   /// the leaderboard, not the submit screen.
@@ -51,8 +47,6 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
     String? validationError,
     String? feedbackMessage,
     List<PendingEntry>? queue,
-    bool? simulateOffline,
-    bool? simulateFailure,
     bool clearProof = false,
     bool clearValidation = false,
     bool clearFeedback = false,
@@ -69,23 +63,19 @@ final class EntrySubmissionFormState extends EntrySubmissionState {
           ? null
           : (feedbackMessage ?? this.feedbackMessage),
       queue: queue ?? this.queue,
-      simulateOffline: simulateOffline ?? this.simulateOffline,
-      simulateFailure: simulateFailure ?? this.simulateFailure,
     );
   }
 
   @override
   List<Object?> get props => [
-    challengeId,
-    isElapsedTime,
-    valueText,
-    proofPath,
-    validationError,
-    feedbackMessage,
-    queue,
-    simulateOffline,
-    simulateFailure,
-  ];
+        challengeId,
+        isElapsedTime,
+        valueText,
+        proofPath,
+        validationError,
+        feedbackMessage,
+        queue,
+      ];
 }
 
 final class EntrySubmissionAccepted extends EntrySubmissionState {

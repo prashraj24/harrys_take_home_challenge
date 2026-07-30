@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../leaderboard/bloc/leaderboard_bloc.dart';
+import '../../leaderboard/bloc/leaderboard_events.dart';
 import '../bloc/entry_submission_bloc.dart';
 import '../bloc/entry_submission_events.dart';
 import '../bloc/entry_submission_state.dart';
@@ -39,6 +41,10 @@ class EntrySubmissionScreen extends StatelessWidget {
                 duration: AppDurations.snackBar,
               ),
             );
+            // Force leaderboard to re-merge the queue after submit.
+            context.read<LeaderboardBloc>().add(
+                  const LeaderboardQueueUpdated(),
+                );
             Navigator.of(context).pop();
           }
         },

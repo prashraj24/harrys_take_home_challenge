@@ -47,24 +47,6 @@ final class EntrySubmissionRetryRequested extends EntrySubmissionEvent {
   List<Object?> get props => [entryId];
 }
 
-final class EntrySubmissionSimulateOfflineToggled extends EntrySubmissionEvent {
-  const EntrySubmissionSimulateOfflineToggled(this.enabled);
-
-  final bool enabled;
-
-  @override
-  List<Object?> get props => [enabled];
-}
-
-final class EntrySubmissionSimulateFailureToggled extends EntrySubmissionEvent {
-  const EntrySubmissionSimulateFailureToggled(this.enabled);
-
-  final bool enabled;
-
-  @override
-  List<Object?> get props => [enabled];
-}
-
 final class EntrySubmissionQueueUpdated extends EntrySubmissionEvent {
   const EntrySubmissionQueueUpdated();
 }

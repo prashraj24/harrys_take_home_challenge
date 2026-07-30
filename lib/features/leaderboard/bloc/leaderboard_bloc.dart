@@ -5,19 +5,25 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/queue/pending_entry.dart';
+import '../../entry_submission/repository/entry_submission_repository.dart';
 import '../repository/leaderboard_repository.dart';
 import 'leaderboard_events.dart';
 import 'leaderboard_state.dart';
 
 class LeaderboardBloc extends Bloc<LeaderboardEvent, LeaderboardState> {
-  LeaderboardBloc({required LeaderboardRepository repository})
-    : _repository = repository,
-      super(const LeaderboardLoading()) {
+  LeaderboardBloc({
+    required LeaderboardRepository repository,
+    required EntrySubmissionRepository submissionRepository,
+  })  : _repository = repository,
+        _submissionRepository = submissionRepository,
+        super(const LeaderboardLoading()) {
     on<LeaderboardStarted>(_onStarted);
     on<LeaderboardChallengeSelected>(_onChallengeSelected);
     on<LeaderboardCategoryFilterChanged>(_onCategoryChanged);
     on<LeaderboardRefreshRequested>(_onRefresh);
     on<LeaderboardQueueUpdated>(_onQueueUpdated);
+    on<LeaderboardSimulateOfflineToggled>(_onOfflineToggled);
+    on<LeaderboardSimulateFailureToggled>(_onFailureToggled);
 
     _queueSub = _repository.watchPendingEntries().listen((_) {
       add(const LeaderboardQueueUpdated());
@@ -25,6 +31,7 @@ class LeaderboardBloc extends Bloc<LeaderboardEvent, LeaderboardState> {
   }
 
   final LeaderboardRepository _repository;
+  final EntrySubmissionRepository _submissionRepository;
   StreamSubscription<List<PendingEntry>>? _queueSub;
 
   String? _challengeId;
@@ -86,6 +93,26 @@ class LeaderboardBloc extends Bloc<LeaderboardEvent, LeaderboardState> {
     await _emitLoaded(emit);
   }
 
+  void _onOfflineToggled(
+    LeaderboardSimulateOfflineToggled event,
+    Emitter<LeaderboardState> emit,
+  ) {
+    _submissionRepository.isOffline = event.enabled;
+    final current = state;
+    if (current is! LeaderboardLoaded) return;
+    emit(current.copyWith(simulateOffline: event.enabled));
+  }
+
+  void _onFailureToggled(
+    LeaderboardSimulateFailureToggled event,
+    Emitter<LeaderboardState> emit,
+  ) {
+    _submissionRepository.failureRate = event.enabled ? 0.5 : 0;
+    final current = state;
+    if (current is! LeaderboardLoaded) return;
+    emit(current.copyWith(simulateFailure: event.enabled));
+  }
+
   Future<void> _emitLoaded(
     Emitter<LeaderboardState> emit, {
     bool forceRefresh = false,
@@ -103,6 +130,8 @@ class LeaderboardBloc extends Bloc<LeaderboardEvent, LeaderboardState> {
           selectedChallengeId: challengeId,
           categoryFilter: _categoryFilter,
           snapshot: snapshot,
+          simulateOffline: _submissionRepository.isOffline,
+          simulateFailure: _submissionRepository.failureRate >= 0.5,
         ),
       );
     } on AppException catch (error) {

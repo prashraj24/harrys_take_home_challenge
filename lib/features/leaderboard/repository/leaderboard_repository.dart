@@ -5,6 +5,7 @@ import '../../../core/queue/submission_status.dart';
 import '../models/athlete.dart';
 import '../models/challenge.dart';
 import '../models/challenge_feed.dart';
+import '../models/entry.dart';
 import '../models/leaderboard_row.dart';
 import 'eligibility_pipeline.dart';
 import 'leaderboard_formatters.dart';
@@ -54,63 +55,57 @@ class LeaderboardRepository {
       categoryFilter: categoryFilter,
     );
 
-    final rankedRows = <LeaderboardRow>[
-      for (var i = 0; i < result.ranked.length; i++)
-        LeaderboardRow(
-          rank: i + 1,
-          athlete: result.ranked[i].athlete,
-          canonicalValue: result.ranked[i].canonicalValue,
-          displayValue: formatCanonicalValue(
-            result.ranked[i].canonicalValue,
-            challenge.metric,
-          ),
-          kind: LeaderboardRowKind.ranked,
-          entryId: result.ranked[i].entry.entryId,
-          recordedAt: result.ranked[i].entry.recordedAt,
-        ),
-    ];
-
     final pending = await _pendingQueue.readAll();
-    final localRows = _localRowsForChallenge(
+    final pendingRows = _pendingRowsForChallenge(
       pending: pending,
       challenge: challenge,
       categoryFilter: categoryFilter,
     );
 
+    final ranked = _mergeLocalVerifiedIntoRanking(
+      fixtureRanked: result.ranked,
+      pending: pending,
+      challenge: challenge,
+      categoryFilter: categoryFilter,
+    );
+
+    final rankedRows = <LeaderboardRow>[
+      for (var i = 0; i < ranked.length; i++)
+        LeaderboardRow(
+          rank: i + 1,
+          athlete: ranked[i].athlete,
+          canonicalValue: ranked[i].canonicalValue,
+          displayValue: formatCanonicalValue(
+            ranked[i].canonicalValue,
+            challenge.metric,
+          ),
+          kind: LeaderboardRowKind.ranked,
+          entryId: ranked[i].entry.entryId,
+          recordedAt: ranked[i].entry.recordedAt,
+        ),
+    ];
+
     return LeaderboardSnapshot(
-      rows: [...localRows, ...rankedRows],
+      rows: [...pendingRows, ...rankedRows],
       integrityIssues: result.integrityIssues,
     );
   }
 
   List<Challenge> challengesFromFeed(ChallengeFeed feed) => feed.challenges;
 
-  List<LeaderboardRow> _localRowsForChallenge({
+  /// Pending / uploading only — shown above the ranked board.
+  /// Always shown for the selected challenge (not gated by category filter),
+  /// so an offline/queued submission stays visible as "my pending result."
+  List<LeaderboardRow> _pendingRowsForChallenge({
     required List<PendingEntry> pending,
     required Challenge challenge,
     required String? categoryFilter,
   }) {
-    if (!_matchesCategory(Athlete.local, categoryFilter)) {
-      return const [];
-    }
-
-    final relevant = pending.where((e) => e.challengeId == challenge.id);
-    final rows = <LeaderboardRow>[];
-
-    for (final entry in relevant) {
-      if (entry.status == SubmissionStatus.verified) {
-        rows.add(
-          LeaderboardRow(
-            athlete: Athlete.local,
-            canonicalValue: entry.value,
-            displayValue: formatCanonicalValue(entry.value, challenge.metric),
-            kind: LeaderboardRowKind.localVerified,
-            entryId: entry.id,
-            recordedAt: entry.createdAt,
-          ),
-        );
-      } else if (entry.status != SubmissionStatus.failed) {
-        rows.add(
+    return [
+      for (final entry in pending)
+        if (entry.challengeId == challenge.id &&
+            entry.status != SubmissionStatus.verified &&
+            entry.status != SubmissionStatus.failed)
           LeaderboardRow(
             athlete: Athlete.local,
             canonicalValue: entry.value,
@@ -119,31 +114,62 @@ class LeaderboardRepository {
             entryId: entry.id,
             recordedAt: entry.createdAt,
           ),
-        );
-      }
+    ];
+  }
+
+  /// Best locally verified submission is ranked with fixture results (no
+  /// special badge) — same best-per-athlete rule as everyone else.
+  List<NormalizedEntry> _mergeLocalVerifiedIntoRanking({
+    required List<NormalizedEntry> fixtureRanked,
+    required List<PendingEntry> pending,
+    required Challenge challenge,
+    required String? categoryFilter,
+  }) {
+    if (!_matchesCategory(Athlete.local, categoryFilter)) {
+      return fixtureRanked;
     }
 
-    // Keep only the best local verified / show pending separately.
-    final pendingRows = rows
-        .where((r) => r.kind == LeaderboardRowKind.pending)
+    final verified = pending
+        .where(
+          (e) =>
+              e.challengeId == challenge.id &&
+              e.status == SubmissionStatus.verified,
+        )
         .toList();
-    final verifiedRows = rows
-        .where((r) => r.kind == LeaderboardRowKind.localVerified)
-        .toList();
+    if (verified.isEmpty) return fixtureRanked;
 
-    if (verifiedRows.isEmpty) {
-      return pendingRows;
-    }
-
-    verifiedRows.sort((a, b) {
+    verified.sort((a, b) {
       final valueCompare = challenge.rankDirection == RankDirection.asc
-          ? a.canonicalValue.compareTo(b.canonicalValue)
-          : b.canonicalValue.compareTo(a.canonicalValue);
+          ? a.value.compareTo(b.value)
+          : b.value.compareTo(a.value);
       if (valueCompare != 0) return valueCompare;
-      return a.recordedAt!.compareTo(b.recordedAt!);
+      return a.createdAt.compareTo(b.createdAt);
     });
+    final best = verified.first;
 
-    return [verifiedRows.first, ...pendingRows];
+    final localNormalized = NormalizedEntry(
+      entry: Entry(
+        entryId: best.id,
+        challengeId: best.challengeId,
+        athleteId: Athlete.local.id,
+        source: 'local',
+        value: best.value,
+        unit: best.unit,
+        recordedAt: best.createdAt,
+        submittedAt: best.createdAt,
+        status: EntryStatus.verified,
+      ),
+      athlete: Athlete.local,
+      canonicalValue: best.value,
+    );
+
+    return rankEntries(
+      dedupeBestPerAthlete(
+        [...fixtureRanked, localNormalized],
+        challenge.rankDirection,
+      ),
+      challenge.rankDirection,
+    );
   }
 
   bool _matchesCategory(Athlete athlete, String? categoryFilter) {

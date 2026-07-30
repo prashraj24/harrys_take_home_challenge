@@ -20,12 +20,16 @@ final class LeaderboardLoaded extends LeaderboardState {
     required this.selectedChallengeId,
     required this.categoryFilter,
     required this.snapshot,
+    required this.simulateOffline,
+    required this.simulateFailure,
   });
 
   final List<Challenge> challenges;
   final String selectedChallengeId;
   final String? categoryFilter;
   final LeaderboardSnapshot snapshot;
+  final bool simulateOffline;
+  final bool simulateFailure;
 
   Challenge get selectedChallenge =>
       challenges.firstWhere((c) => c.id == selectedChallengeId);
@@ -35,6 +39,8 @@ final class LeaderboardLoaded extends LeaderboardState {
     String? selectedChallengeId,
     String? categoryFilter,
     LeaderboardSnapshot? snapshot,
+    bool? simulateOffline,
+    bool? simulateFailure,
     bool clearCategoryFilter = false,
   }) {
     return LeaderboardLoaded(
@@ -44,16 +50,20 @@ final class LeaderboardLoaded extends LeaderboardState {
           ? null
           : (categoryFilter ?? this.categoryFilter),
       snapshot: snapshot ?? this.snapshot,
+      simulateOffline: simulateOffline ?? this.simulateOffline,
+      simulateFailure: simulateFailure ?? this.simulateFailure,
     );
   }
 
   @override
   List<Object?> get props => [
-    challenges,
-    selectedChallengeId,
-    categoryFilter,
-    snapshot,
-  ];
+        challenges,
+        selectedChallengeId,
+        categoryFilter,
+        snapshot,
+        simulateOffline,
+        simulateFailure,
+      ];
 }
 
 final class LeaderboardError extends LeaderboardState {

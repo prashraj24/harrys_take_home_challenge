@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimens.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/utils/widgets/debug_demo_panel.dart';
 import '../../../../core/utils/widgets/primary_button.dart';
 import '../../../entry_submission/ui/entry_submission_screen.dart';
 import '../../bloc/leaderboard_bloc.dart';
@@ -41,8 +42,8 @@ class LeaderboardBody extends StatelessWidget {
             color: AppColors.primary,
             onRefresh: () async {
               context.read<LeaderboardBloc>().add(
-                const LeaderboardRefreshRequested(),
-              );
+                    const LeaderboardRefreshRequested(),
+                  );
             },
             child: ListView(
               padding: const EdgeInsets.all(AppDimens.spacingLg),
@@ -64,20 +65,31 @@ class LeaderboardBody extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppDimens.spacingLg),
+                DebugDemoPanel(
+                  simulateOffline: state.simulateOffline,
+                  simulateFailure: state.simulateFailure,
+                  onOfflineChanged: (enabled) => context
+                      .read<LeaderboardBloc>()
+                      .add(LeaderboardSimulateOfflineToggled(enabled)),
+                  onFailureChanged: (enabled) => context
+                      .read<LeaderboardBloc>()
+                      .add(LeaderboardSimulateFailureToggled(enabled)),
+                ),
+                const SizedBox(height: AppDimens.spacingLg),
                 ChallengeSwitcher(
                   challenges: state.challenges,
                   selectedChallengeId: state.selectedChallengeId,
                   onSelected: (id) => context.read<LeaderboardBloc>().add(
-                    LeaderboardChallengeSelected(id),
-                  ),
+                        LeaderboardChallengeSelected(id),
+                      ),
                 ),
                 const SizedBox(height: AppDimens.spacingMd),
                 CategoryFilterBar(
                   availableCategories: state.selectedChallenge.categories,
                   selectedCategory: state.categoryFilter,
                   onSelected: (category) => context.read<LeaderboardBloc>().add(
-                    LeaderboardCategoryFilterChanged(category),
-                  ),
+                        LeaderboardCategoryFilterChanged(category),
+                      ),
                 ),
                 const SizedBox(height: AppDimens.spacingLg),
                 IntegrityIssuesBanner(issues: state.snapshot.integrityIssues),
@@ -122,8 +134,7 @@ class LeaderboardBody extends StatelessWidget {
                   builder: (_) => EntrySubmissionScreen(
                     challengeId: state.selectedChallengeId,
                     challengeName: state.selectedChallenge.name,
-                    isElapsedTime:
-                        state.selectedChallenge.metric ==
+                    isElapsedTime: state.selectedChallenge.metric ==
                         ChallengeMetric.elapsedSeconds,
                   ),
                 ),

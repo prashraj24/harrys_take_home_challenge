@@ -50,9 +50,8 @@ class FakeApiClient implements ApiClient {
   @override
   Future<Map<String, dynamic>> fetchFeed() async {
     await Future<void>.delayed(latency);
-    if (_isOffline) {
-      throw const OfflineException();
-    }
+    // Local fixture always loads — "offline" only blocks submitEntry so the
+    // leaderboard stays usable while demos queue uploads.
     try {
       _cachedFeed ??=
           jsonDecode(await rootBundle.loadString(assetPath))

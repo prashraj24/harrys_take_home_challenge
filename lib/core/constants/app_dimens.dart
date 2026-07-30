@@ -19,6 +19,7 @@ abstract final class AppDimens {
 
   static const double iconSm = 16;
   static const double iconMd = 24;
+  static const double proofPreviewHeight = 140;
 
   static const double distanceToleranceFraction = 0.02;
   static const double metersPerMile = 1609.344;

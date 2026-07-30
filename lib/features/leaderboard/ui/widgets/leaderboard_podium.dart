@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimens.dart';
+import '../../../../core/utils/widgets/local_submission_marker.dart';
 import '../../models/leaderboard_row.dart';
 
 class LeaderboardPodium extends StatelessWidget {
@@ -50,6 +51,7 @@ class _PodiumPlace extends StatelessWidget {
     };
     final radius = place == 1 ? AppDimens.avatarXl / 2 : AppDimens.avatarLg / 2;
     final initial = row.athlete.displayName[0].toUpperCase();
+    final isLocal = LocalSubmissionMarker.isLocalAthleteId(row.athlete.id);
 
     return Column(
       children: [
@@ -75,16 +77,28 @@ class _PodiumPlace extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppDimens.spacingSm),
-        Text(
-          row.athlete.displayName,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                row.athlete.displayName,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+            if (isLocal) ...[
+              const SizedBox(width: AppDimens.spacingXs),
+              const LocalSubmissionMarker(),
+            ],
+          ],
         ),
         const SizedBox(height: AppDimens.spacingXs),
         Text(

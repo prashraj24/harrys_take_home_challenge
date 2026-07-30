@@ -45,6 +45,8 @@ abstract final class AppStrings {
   static const String debugPanelTitle = 'Debug / demo';
   static const String simulateOffline = 'Simulate offline';
   static const String simulateFailure = 'Simulate 50% failure rate';
+  static const String debugOfflineShort = 'Offline';
+  static const String debugFlakyShort = '50% fail';
 
   static const String integrityTitle = 'Data integrity';
   static const String integrityDuplicateActivity =

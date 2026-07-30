@@ -8,7 +8,6 @@ import '../../../../core/utils/widgets/primary_button.dart';
 import '../../bloc/entry_submission_bloc.dart';
 import '../../bloc/entry_submission_events.dart';
 import '../../bloc/entry_submission_state.dart';
-import 'debug_demo_panel.dart';
 import 'proof_picker_tile.dart';
 import 'submission_status_banner.dart';
 import 'value_input_field.dart';
@@ -52,7 +51,8 @@ class EntrySubmissionFormBody extends StatelessWidget {
                       EntrySubmissionValueChanged(value),
                     ),
               ),
-              if (state.validationError != null) ...[
+              if (state.validationError != null &&
+                  state.validationError != AppStrings.proofRequired) ...[
                 const SizedBox(height: AppDimens.spacingSm),
                 Text(
                   state.validationError!,
@@ -66,6 +66,13 @@ class EntrySubmissionFormBody extends StatelessWidget {
                       EntrySubmissionProofPicked(path),
                     ),
               ),
+              if (state.validationError == AppStrings.proofRequired) ...[
+                const SizedBox(height: AppDimens.spacingSm),
+                const Text(
+                  AppStrings.proofRequired,
+                  style: TextStyle(color: AppColors.error),
+                ),
+              ],
               if (state.feedbackMessage != null) ...[
                 const SizedBox(height: AppDimens.spacingLg),
                 Text(
@@ -79,17 +86,6 @@ class EntrySubmissionFormBody extends StatelessWidget {
                 onRetry: (id) => context.read<EntrySubmissionBloc>().add(
                       EntrySubmissionRetryRequested(id),
                     ),
-              ),
-              const SizedBox(height: AppDimens.spacingLg),
-              DebugDemoPanel(
-                simulateOffline: state.simulateOffline,
-                simulateFailure: state.simulateFailure,
-                onOfflineChanged: (enabled) => context
-                    .read<EntrySubmissionBloc>()
-                    .add(EntrySubmissionSimulateOfflineToggled(enabled)),
-                onFailureChanged: (enabled) => context
-                    .read<EntrySubmissionBloc>()
-                    .add(EntrySubmissionSimulateFailureToggled(enabled)),
               ),
             ],
           ),

@@ -32,9 +32,10 @@
   that athlete only.
 - After a stub upload succeeds, the entry is not written into
   `challenge_feed.json` (read-only fixture). Should it disappear from the
-  UI? **Assumed:** keep it in the leaderboard merge as a **verified
-  (local)** row for `ath_local` so a successful demo submission does not
-  vanish after leaving "pending." Still never mutates the JSON asset.
+  UI? **Assumed:** keep it and **merge it into the ranked leaderboard** as a
+  normal `ath_local` row (with a real rank, no special “local verified”
+  badge). Pending / in-flight submissions still appear above the board with
+  a pending label until they resolve. Still never mutates the JSON asset.
 - Multiple valid entries for the same athlete in one challenge: should each
   appear as its own leaderboard row? **Assumed:** no — **best-per-athlete
   only.** After eligibility filters, keep a single result per athlete using
@@ -74,6 +75,12 @@ locally-verified entries at read time.
   rather than dropping them after upload — better for demos against a
   read-only fixture; would be unnecessary once a real backend returned the
   verified entry in the feed.
+- Persist demo "Simulate offline" / failure-rate toggles to Hive so a
+  force-kill or hot restart keeps the stub offline; the queue only drains
+  when offline is turned back off (or on cold start if already online).
+  Feed reads always serve the local fixture — offline/failure-rate only
+  affect `submitEntry`, so the leaderboard never becomes a dead-end error
+  screen when demo offline is left on.
 - Skipped a generalized "rules engine" for eligibility filtering in favor of
   five explicit, ordered, testable functions — less extensible, much easier
   to read and verify against the fixture data in the time available.

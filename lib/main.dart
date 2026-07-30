@@ -5,6 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'core/api/fake_api_client.dart';
 import 'core/constants/app_colors.dart';
 import 'core/constants/app_strings.dart';
+import 'core/demo/demo_settings_store.dart';
 import 'core/queue/hive_pending_entry_queue.dart';
 import 'features/entry_submission/repository/entry_submission_repository.dart';
 import 'features/leaderboard/bloc/leaderboard_bloc.dart';
@@ -16,10 +17,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
 
-  final apiClient = FakeApiClient();
+  final demoSettings = await HiveDemoSettingsStore.open();
+  final apiClient = FakeApiClient(isOffline: demoSettings.isOffline, failureRate: demoSettings.failureRate);
   final pendingQueue = await HivePendingEntryQueue.open();
   final leaderboardRepository = LeaderboardRepository(apiClient: apiClient, pendingQueue: pendingQueue);
-  final submissionRepository = EntrySubmissionRepository(apiClient: apiClient, pendingQueue: pendingQueue);
+  final submissionRepository = EntrySubmissionRepository(
+    apiClient: apiClient,
+    pendingQueue: pendingQueue,
+    demoSettings: demoSettings,
+  );
   await submissionRepository.start();
 
   runApp(HarrysChallengesApp(leaderboardRepository: leaderboardRepository, submissionRepository: submissionRepository));
@@ -39,7 +45,9 @@ class HarrysChallengesApp extends StatelessWidget {
         RepositoryProvider.value(value: submissionRepository),
       ],
       child: BlocProvider(
-        create: (_) => LeaderboardBloc(repository: leaderboardRepository)..add(const LeaderboardStarted()),
+        create: (_) =>
+            LeaderboardBloc(repository: leaderboardRepository, submissionRepository: submissionRepository)
+              ..add(const LeaderboardStarted()),
         child: MaterialApp(
           title: AppStrings.appTitle,
           debugShowCheckedModeBanner: false,

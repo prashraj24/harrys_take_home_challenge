@@ -37,3 +37,21 @@ final class LeaderboardRefreshRequested extends LeaderboardEvent {
 final class LeaderboardQueueUpdated extends LeaderboardEvent {
   const LeaderboardQueueUpdated();
 }
+
+final class LeaderboardSimulateOfflineToggled extends LeaderboardEvent {
+  const LeaderboardSimulateOfflineToggled(this.enabled);
+
+  final bool enabled;
+
+  @override
+  List<Object?> get props => [enabled];
+}
+
+final class LeaderboardSimulateFailureToggled extends LeaderboardEvent {
+  const LeaderboardSimulateFailureToggled(this.enabled);
+
+  final bool enabled;
+
+  @override
+  List<Object?> get props => [enabled];
+}
